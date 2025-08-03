@@ -4,10 +4,12 @@ local v = vim.opt
 
 vim.g.mapleader = ' '
 
+v.showmode = false
+
 o.number = true
 o.relativenumber = true
 o.cursorline = true
-o.cursorlineopt = 'both'
+o.cursorlineopt = 'line'
 o.colorcolumn = '85'
 
 o.title = true
@@ -15,7 +17,7 @@ o.autoindent = true
 o.smartindent = true
 o.hlsearch = true
 o.backup = false
-o.showcmd = true
+o.showcmd = false
 o.cmdheight = 1
 o.laststatus = 3
 o.expandtab = true
