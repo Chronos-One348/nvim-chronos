@@ -45,4 +45,64 @@ return {
       -- TIP: para probar al vuelo => :colorscheme monokai-pro
     end,
   },
+
+  {
+    "catppuccin/nvim",
+    name = "catppuccin",
+    priority = 1000,            -- por encima de monokai-pro (950)
+    lazy = false,               -- disponible desde el arranque
+    config = function()
+      require("catppuccin").setup({
+        flavour = "mocha",       -- latte (claro), frappe, macchiato, mocha (oscuro)
+        background = { light = "latte", dark = "mocha" },
+        transparent_background = true,
+        term_colors = true,
+        float = { transparent = true, solid = false },
+        no_italic = true,
+        no_bold = false,
+        styles = {
+          comments = {}, keywords = {}, types = {}, functions = {}, variables = {},
+        },
+        default_integrations = true,
+        auto_integrations = false,
+        integrations = {
+          telescope = { enabled = true },
+          treesitter = true,
+          gitsigns   = true,
+          native_lsp = {
+            enabled = true,
+            virtual_text = {
+              errors = {}, warnings = {}, hints = {}, information = {}, ok = {},
+            },
+            underlines = {
+              errors = { "underline" },
+              warnings = { "underline" },
+              hints = { "underline" },
+              information = { "underline" },
+              ok = { "underline" },
+            },
+            inlay_hints = { background = false },
+          },
+          -- evita “word glow” de illuminate
+          illuminate = { enabled = false },
+          snacks = { enabled = false }, -- si lo prefieres apagado desde el theme
+        },
+        -- Transparente en barras/pestañas para que no “aparezca negro”
+        custom_highlights = function(c)
+          return {
+            StatusLine   = { bg = c.none },
+            StatusLineNC = { bg = c.none },
+            TabLine      = { bg = c.none },
+            TabLineFill  = { bg = c.none },
+            TabLineSel   = { bg = c.none },
+            -- floats
+            NormalFloat  = { bg = c.none },
+            FloatBorder  = { fg = c.overlay1, bg = c.none },
+          }
+        end,
+      })
+      -- TIP: para probar al vuelo => :colorscheme catppuccin
+      -- (No lo llamo aquí para no pisarte el theme actual)
+    end,
+  },
 }

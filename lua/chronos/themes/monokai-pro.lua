@@ -1,5 +1,5 @@
 return {
-  base   = '#1f2b2a',
+  base   = '#0F0E0E',
   visual = '#D05F80',
 
   -- Plugins
