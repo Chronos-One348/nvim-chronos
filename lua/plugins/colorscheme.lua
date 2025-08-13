@@ -1,23 +1,4 @@
 return {
-  {
-    "olimorris/onedarkpro.nvim",
-    priority = 1000,
-    lazy = false,
-    config = function()
-      require("onedarkpro").setup({
-        options = {
-          transparency = true,
-        },
-        styles = {
-          comments  = "NONE",
-          keywords  = "NONE",
-          functions = "NONE",
-          variables = "NONE",
-        },
-      })
-    end,
-  },
-
  {
     "loctvl842/monokai-pro.nvim",
     priority = 950,   -- debajo de onedark, encima de otros themes

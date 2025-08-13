@@ -11,7 +11,7 @@ return {
     --    • scope_accent  → color del scope (nivel actual)
     local subtle       = "#3b4252"  -- ← tu color fijo para las guías (ej. gris sobrio)
     local subtle_unf   = "#2f3542"  -- ← más tenue para ventanas inactivas (opcional)
-    local scope_accent = "#5fa9a7"  -- ← acento del scope
+    local scope_accent = "#131212"  -- ← acento del scope
 
     -- (Si quieres mantenerlo dinámico por tema, usa esta variante en vez de lo de arriba:)
     -- local subtle       = (C.indent and C.indent.fg) or (C.base or "#2e313d")
