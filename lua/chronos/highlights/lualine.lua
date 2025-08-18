@@ -191,13 +191,6 @@ function M.apply()
           cond = function() return search_pill() ~= "" end,
           color = { fg = L.info_fg },
         },
-
-        -- LSP
-        {
-          lsp_names,
-          cond = winwide(90),
-          color = { bg = L.lsp_bg, fg = L.lsp_fg },
-        },
       },
       lualine_y = {},
       lualine_z = {},

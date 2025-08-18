@@ -1,138 +1,110 @@
-local lspconfig    = require('lspconfig')
+-- === Vue 3 + TS (Híbrido) sólido con auto-fallback vue_ls/volar ===
+local lspconfig = require('lspconfig')
+local util      = require('lspconfig.util')
+
+-- 1) Detecta si tu lspconfig tiene vue_ls; si no, usa volar
+local has_vue_ls = false
+do
+  local ok, cfgs = pcall(function() return require('lspconfig').server_configurations end)
+  if ok and cfgs and cfgs['vue_ls'] then has_vue_ls = true
+  else
+    -- fallback adicional por si la API difiere
+    local ok2, configs = pcall(require, 'lspconfig.configs')
+    if ok2 and configs and configs['vue_ls'] then has_vue_ls = true end
+  end
+end
+local VUE_SERVER = has_vue_ls and 'vue_ls' or 'volar'  -- 👈 este es el nombre que usaremos
+
+-- 2) Ruta al plugin TS de Vue desde Mason v2 (si usas Mason)
+--    Si lo instalaste global: cambia esta ruta por `vim.fn.stdpath('data') .. '/mason/...` -> '/usr/local/lib/node_modules/@vue/language-server' etc.
+local vue_ls_path = vim.fn.stdpath('data')
+  .. '/mason/packages/vue-language-server/node_modules/@vue/language-server'
+
+-- 3) Plugin de Vue para (v)tsls (híbrido)
+local vue_ts_plugin = {
+  name            = '@vue/typescript-plugin',
+  location        = vue_ls_path,    -- ⬅️ confirma que existe
+  languages       = { 'vue' },
+  configNamespace = 'typescript',
+}
+
+-- 4) Hooks comunes
 local capabilities = require('plugins.lsp').capabilities
 
+local function on_attach_vue(client, bufnr)
+  -- No formatear con el LSP de Vue
+  client.server_capabilities.documentFormattingProvider = false
+  client.server_capabilities.documentRangeFormattingProvider = false
 
-local signs = {
-  text = {
-    [vim.diagnostic.severity.ERROR] = "",
-    [vim.diagnostic.severity.WARN]  = "",
-    [vim.diagnostic.severity.HINT]  = "",
-    [vim.diagnostic.severity.INFO]  = "",
-  },
-}
-
-vim.diagnostic.config({
-  virtual_text = {
-    spacing = 2,
-    prefix = '',
-  },
-
-  update_in_insert = false,
-  severity_sort = true,
-  signs = signs,
-
-  float = {
-    border = 'rounded',
-    source = 'always',
-    header = '',
-    format = function(diagnostic)
-      local icon = signs.text[diagnostic.severity] or ''
-      local message = diagnostic.message:gsub("[\n\r]", " ")
-      return string.format('%s %s',icon, message)
-    end,
-  },
-})
-
-local function lsp_keymaps(bufnr)
-  local opts   = {noremap = true, silent = true, buffer = bufnr}
-  local keymap = vim.keymap.set
-
-  keymap("n", "K", vim.lsp.buf.hover, opts)
-  keymap("n", "gd", vim.lsp.buf.definition, opts)
-  keymap("n", "ga", "<C-o>", opts)
-  keymap("n", "gD", vim.lsp.buf.declaration, opts)
-  keymap("n", "L", vim.diagnostic.open_float, opts)
-  keymap("n", "]d", vim.diagnostic.goto_prev, opts)
-  keymap("n", "[d", vim.diagnostic.goto_next, opts)
-end
-
-local function on_attach(client, bufnr)
-  lsp_keymaps(bufnr)
-end
-
-
--- ⬇️ CAMBIO: reemplazo completo del wrapper para forzar winhighlight en floats del LSP
-local orig_util_open_floating_preview = vim.lsp.util.open_floating_preview
-
-vim.lsp.util.open_floating_preview = function(contents, syntax, opts, ...)
-  opts = opts or {}
-  opts.border = opts.border or "rounded"  -- (igual que antes)
-
-  -- Abrimos el float primero
-  local bufnr, winnr = orig_util_open_floating_preview(contents, syntax, opts, ...)
-
-  -- ⬇️ NUEVO: mapeo de highlights de la ventana para usar tus grupos específicos del LSP
-  if winnr and vim.api.nvim_win_is_valid(winnr) then
-    -- Esto hace que:
-    --   - el texto del float use LspFloat (que ya seteas en chronos/highlights/lsp.lua)
-    --   - el borde del float use LspFloatBorder (tu color lsp.border)
-    pcall(vim.api.nvim_set_option_value, "winhighlight",
-      "NormalFloat:LspFloat,FloatBorder:LspFloatBorder",
-      { win = winnr }
-    )
+  -- ⬅️ Parche semantic tokens (cambio desde 3.0.2): vue_ls los maneja,
+  --    apágalos en el cliente TS para buffers .vue (lo hacemos en vtsls abajo)
+  if client.name == VUE_SERVER then
+    -- Asegura full = true en vue_ls (>=3.0.5 ya viene por defecto)
+    if client.server_capabilities.semanticTokensProvider
+      and client.server_capabilities.semanticTokensProvider.full == nil
+    then
+      client.server_capabilities.semanticTokensProvider.full = true
+    end
   end
 
-  return bufnr, winnr
-end
--- ⬆️ FIN CAMBIO
-
-vim.lsp.handlers["textDocument/hover"] = function(_, result, ctx, config)
-  config = config or {}
-  config.border = config.border or "rounded"
-  config.focus_id = ctx.method
-  if not (result and result.contents) then return end
-  local lines = vim.lsp.util.convert_input_to_markdown_lines(result.contents)
-  lines = vim.lsp.util.trim_empty_lines(lines)
-  lines = clean_markdown_code_blocks(lines)
-  if vim.tbl_isempty(lines) then return end
-  return vim.lsp.util.open_floating_preview(lines, "markdown", config)
+  -- tus keymaps
+  -- lsp_keymaps(bufnr) -- si ya lo tienes definido
 end
 
-vim.lsp.handlers["textDocument/signatureHelp"] = function(_, result, ctx, config)
-  config = config or {}
-  config.border = config.border or "rounded"
-  config.focus_id = ctx.method
-  if not (result and result.signatures and result.signatures[1]) then return end
-  local lines = vim.lsp.util.convert_signature_help_to_markdown_lines(result)
-  lines = vim.lsp.util.trim_empty_lines(lines)
-  lines = clean_markdown_code_blocks(lines)
-  if vim.tbl_isempty(lines) then return end
-  return vim.lsp.util.open_floating_preview(lines, "markdown", config)
+local function on_attach_ts(client, bufnr)
+  -- evita conflicto de formato: usamos prettier/biome/conform
+  client.server_capabilities.documentFormattingProvider = false
+  client.server_capabilities.documentRangeFormattingProvider = false
+
+  -- ⬅️ Apaga semantic tokens en TS si el buffer es .vue (para no pisar a vue_ls)
+  if vim.bo[bufnr].filetype == 'vue' and client.server_capabilities.semanticTokensProvider then
+    client.server_capabilities.semanticTokensProvider.full = false
+  end
+
+  -- tus keymaps
+  -- lsp_keymaps(bufnr)
 end
 
-local servers = {
-  'cssls',
-  'jsonls',
-  'dockerls',
-  'eslint',
-  'emmet_language_server',
-}
-
-for _, server in ipairs(servers) do
-  lspconfig[server].setup({
-    on_attach = on_attach,
-    capabilities = capabilities,
-  })
-end
-
-
-lspconfig.lua_ls.setup({
-  on_attach = on_attach,
+-- 5) Server de Vue (vue_ls o volar según detección)
+lspconfig[VUE_SERVER].setup({
+  on_attach   = on_attach_vue,
   capabilities = capabilities,
+  init_options = {
+    vue = { hybridMode = true }, -- ⚠️ desde 3.0.0: no takeover; sólo HTML/CSS
+  },
+  root_dir = util.root_pattern('pnpm-workspace.yaml','yarn.lock','package.json','.git'),
+})
 
+-- 6) VTSLS con el plugin de Vue (para TS en .vue)
+lspconfig.vtsls.setup({
+  on_attach   = on_attach_ts,
+  capabilities = capabilities,
+  root_dir    = util.root_pattern('tsconfig.json','jsconfig.json','package.json','.git'),
+  filetypes   = { 'typescript','javascript','typescriptreact','javascriptreact','vue' },
   settings = {
-    lua = {
-      diagnostics = {globals = {'vim'}},
-      telemetry = {enable = false},
-      workspace = {
-        library = {
-          vim.fn.stdpath('config') .. '/lua',
-          vim.env.VIMRUNTIME .. '/lua',
-        },
-        checkThirdParty = false,
-        maxpreload =      100,
-        preloadFileSize = 100,
+    vtsls = {
+      tsserver = {
+        maxTsServerMemory = 4096,
+        globalPlugins = { vue_ts_plugin }, -- ⬅️ clave del híbrido
       },
+      experimental = { completion = { enableServerSideFuzzyMatch = true } },
+    },
+    typescript = {
+      suggest = { completeFunctionCalls = true, autoImports = true },
+      preferences = {
+        includePackageJsonAutoImports = 'on',
+        importModuleSpecifier = 'non-relative',
+        quoteStyle = 'single',
+      },
+      inlayHints = {
+        enumMemberValues = true, functionLikeReturnTypes = true,
+        parameterNames = { enabled = 'literals' }, parameterTypes = true,
+        propertyDeclarationTypes = true, variableTypes = true,
+      },
+    },
+    javascript = {
+      suggest = { completeFunctionCalls = true, autoImports = true },
+      inlayHints = { parameterNames = { enabled = 'literals' } },
     },
   },
 })

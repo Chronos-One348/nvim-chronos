@@ -29,8 +29,8 @@ map("v", ">", ">gv", { desc = "Indentar y mantener selección" })
 map("v", "<", "<gv", { desc = "Des-indentar y mantener selección" })
 
 -- Scroll medio página abajo/arriba con Ctrl+j / Ctrl+k
-vim.keymap.set("n", "<C-j>", "<C-d>", { silent = true, desc = "Scroll down half page" })
-vim.keymap.set("n", "<C-k>", "<C-u>", { silent = true, desc = "Scroll up half page" })
+vim.keymap.set("n", "<C-j>", "9j", { silent = true, desc = "Scroll down 10 lines" })
+vim.keymap.set("n", "<C-k>", "9k", { silent = true, desc = "Scroll up 10 lines" })
 vim.keymap.set('n', '<Esc>', '<Esc><cmd>nohlsearch<CR>', { silent = true })
 
 vim.keymap.set("n", "gl", function()

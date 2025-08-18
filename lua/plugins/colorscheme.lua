@@ -1,16 +1,15 @@
 return {
  {
     "loctvl842/monokai-pro.nvim",
-    priority = 950,   -- debajo de onedark, encima de otros themes
+    priority = 950,
     lazy = false,
     config = function()
       require("monokai-pro").setup({
-        transparent_background = true,  -- ⬅️ transparencia global
+        transparent_background = true,
         override = function()
           return {
             StatusLine   = { bg = "NONE", ctermbg = "NONE" },
             StatusLineNC = { bg = "NONE", ctermbg = "NONE" },
-            -- opcional: si el tema colorea también la tabline
             TabLine      = { bg = "NONE" },
             TabLineFill  = { bg = "NONE" },
             TabLineSel   = { bg = "NONE" },
@@ -18,7 +17,7 @@ return {
         end,
         terminal_colors = true,
         devicons = true,
-        filter = "pro",                 -- otras: "classic","octagon","machine","ristretto","spectrum"
+        filter = "pro",
         styles = {
           comment      = { italic = false },
           keyword      = { italic = false },
@@ -29,31 +28,28 @@ return {
           annotation   = { italic = false },
           tag_attribute= { italic = false },
         },
-        -- limpia fondo en UIs típicas para que la transparencia sea consistente
         background_clear = {
           "float_win",
           "telescope",
           "which-key",
           "renamer",
           "notify",
-          -- "neo-tree", "nvim-tree", "bufferline",  -- descomenta si también quieres esos transparentes
         },
         plugins = {
           indent_blankline = { context_highlight = "default", context_start_underline = false },
         },
       })
-      -- TIP: para probar al vuelo => :colorscheme monokai-pro
     end,
   },
 
   {
     "catppuccin/nvim",
     name = "catppuccin",
-    priority = 1000,            -- por encima de monokai-pro (950)
-    lazy = false,               -- disponible desde el arranque
+    priority = 1000,
+    lazy = false,
     config = function()
       require("catppuccin").setup({
-        flavour = "mocha",       -- latte (claro), frappe, macchiato, mocha (oscuro)
+        flavour = "mocha",
         background = { light = "latte", dark = "mocha" },
         transparent_background = true,
         term_colors = true,
@@ -83,11 +79,9 @@ return {
             },
             inlay_hints = { background = false },
           },
-          -- evita “word glow” de illuminate
           illuminate = { enabled = false },
-          snacks = { enabled = false }, -- si lo prefieres apagado desde el theme
+          snacks = { enabled = false },
         },
-        -- Transparente en barras/pestañas para que no “aparezca negro”
         custom_highlights = function(c)
           return {
             StatusLine   = { bg = c.none },
@@ -101,8 +95,34 @@ return {
           }
         end,
       })
-      -- TIP: para probar al vuelo => :colorscheme catppuccin
-      -- (No lo llamo aquí para no pisarte el theme actual)
+    end,
+  },
+
+  {
+    "ellisonleao/gruvbox.nvim",
+    priority = 1000,
+    lazy = false,
+    config = function()
+      require("gruvbox").setup({
+        terminal_colors = true,
+        contrast = "hard",         -- "hard" | "soft" | ""
+        transparent_mode = true,   -- 👈 fondo transparente
+        italic = {
+          strings = false,
+          emphasis = false,
+          comments = true,
+          operators = false,
+          folds = true,
+        },
+        overrides = {
+          Normal       = { bg = "none" },
+          NormalFloat  = { bg = "none" },
+          SignColumn   = { bg = "none" },
+          LineNr       = { bg = "none" },
+          EndOfBuffer  = { bg = "none" },
+        },
+      })
+      -- :colorscheme gruvbox lo cargas desde Themery
     end,
   },
 }

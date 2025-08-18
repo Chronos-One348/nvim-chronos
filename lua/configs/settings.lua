@@ -11,6 +11,7 @@ o.relativenumber = true
 o.cursorline = true
 o.cursorlineopt = 'line'
 o.colorcolumn = '85'
+o.scrolloff = 10
 
 o.title = true
 o.autoindent = true

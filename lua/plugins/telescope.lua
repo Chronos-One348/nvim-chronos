@@ -83,6 +83,21 @@ return {
       telescope.load_extension("file_browser")
       telescope.load_extension("ui-select") -- <- importante
 
+      require("nvim-web-devicons").set_icon {
+        css = {
+          icon = "", -- o el que quieras
+          color = "#563d7c",
+          cterm_color = "61",
+          name = "Css"
+        },
+        ["module.css"] = {
+          icon = "", -- mismo o diferente
+          color = "#563d7c",
+          cterm_color = "61",
+          name = "CssModule"
+        },
+      }
+
       -- icon-picker (para iconos Nerd/Emoji, usa vim.ui.select => ahora telescope)
       require("icon-picker").setup({
         disable_legacy_commands = true,
@@ -106,6 +121,15 @@ return {
           require("telescope.builtin").find_files({
             hidden = true,
             no_ignore = true,
+            file_ignore_patterns = {
+              "node_modules/",
+              "dist/",
+              "build/",
+              "%.cache/",
+              "%.next/",
+              "__pycache__/",
+              "%.lock",
+            },
           })
         end,
         desc = "Find all files (including .env, dotfiles, etc.)",
@@ -131,7 +155,18 @@ return {
       },
       {
         ";;",
-        function() require("telescope.builtin").buffers() end,
+        function() require("telescope.builtin").buffers({
+        file_ignore_patterns = {
+          "node_modules/",
+          "%.git/",
+          "dist/",
+          "build/",
+          "%.cache/",
+          "%.next/",
+          "__pycache__/",
+          "%.lock",
+        },
+        }) end,
         desc = "List and Manage Buffers",
       },
       {
@@ -168,11 +203,21 @@ return {
             path = "%:p:h",
             cwd = telescope_buffer_dir(),
             respect_gitignore = false,
-            hidden = true,
             grouped = true,
             previewer = false,
             initial_mode = "normal",
             layout_config = { height = 40 },
+            hidden = true,
+            no_ignore = true,
+            file_ignore_patterns = {
+              "node_modules/",
+              "dist/",
+              "build/",
+              "%.cache/",
+              "%.next/",
+              "__pycache__/",
+              "%.lock",
+            },
           })
         end,
         desc = "Open File Browser",
