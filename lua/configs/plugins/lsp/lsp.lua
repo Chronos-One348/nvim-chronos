@@ -1,13 +1,59 @@
--- ========= LSP CONFIG (listo para pegar) =========
+-- ========= LSP CONFIG (Vue v3 + vtsls funcionando juntos) =========
 local lspconfig    = require('lspconfig')
 local util         = require('lspconfig.util')
 local capabilities = require('plugins.lsp').capabilities
 
--- Ruta del paquete de Volar instalado por Mason (ajústala si difiere)
+-- --- Registro manual de vue_ls (compat con v3) ---
+do
+  local configs = require('lspconfig.configs')
+  if not configs.vue_ls then
+    configs.vue_ls = {
+      default_config = {
+        name = 'vue_ls',
+        cmd = { 'vue-language-server', '--stdio' },
+        filetypes = { 'vue' },
+        root_dir = util.root_pattern('package.json'),
+        init_options = { typescript = { tsdk = '' } }, -- se resuelve abajo
+        before_init = function(_, config)
+          if config.init_options
+             and config.init_options.typescript
+             and config.init_options.typescript.tsdk == '' then
+            config.init_options.typescript.tsdk = util.get_typescript_server_path(config.root_dir)
+          end
+        end,
+        -- Handler: vue_ls reenvía peticiones TS hacia vtsls (modelo v3)
+        on_init = function(client)
+          client.handlers['tsserver/request'] = function(_, result, ctx)
+            local bufnr   = (ctx and ctx.bufnr) or 0
+            local clients = vim.lsp.get_clients({ bufnr = bufnr, name = 'vtsls' })
+            if #clients == 0 then
+              vim.notify('vue_ls necesita vtsls en este buffer', vim.log.levels.ERROR)
+              return
+            end
+            local ts = clients[1]
+            local param             = result[1]
+            local id, command, body = param[1], param[2], param[3]
+            ts:exec_cmd({
+              title = 'vue_request_forward',
+              command = 'typescript.tsserverRequest',
+              arguments = { command, body },
+            }, { bufnr = bufnr }, function(_, r)
+              client:notify('tsserver/response', { { id, r and r.body } })
+            end)
+          end
+        end,
+        single_file_support = true,
+      },
+    }
+  end
+end
+-- --- fin registro manual ---
+
+-- Ruta del paquete @vue/language-server instalado por Mason
 local vue_ls_path = vim.fn.stdpath('data')
   .. '/mason/packages/vue-language-server/node_modules/@vue/language-server'
 
--- Plugin TS para entender imports de .vue desde TS/JS (solo en vtsls, no maneja .vue)
+-- Plugin de Vue para vtsls (requisito en v3)
 local vue_ts_plugin = {
   name = '@vue/typescript-plugin',
   location = vue_ls_path,
@@ -54,7 +100,6 @@ local function lsp_keymaps(bufnr)
   keymap("n", "L",  vim.diagnostic.open_float, opts)
   keymap("n", "]d", vim.diagnostic.goto_prev, opts)
   keymap("n", "[d", vim.diagnostic.goto_next, opts)
-
   keymap("n", "<leader>ca", vim.lsp.buf.code_action, opts)
   keymap("i", "<C-s>",       vim.lsp.buf.signature_help, { desc = "Signature Help" })
   keymap("n", "<C-s>",       vim.lsp.buf.signature_help, { desc = "Signature Help" })
@@ -69,21 +114,13 @@ local function on_attach(client, bufnr)
   lsp_keymaps(bufnr)
 end
 
--- on_attach para Volar (.vue) con "guard" para despegar vtsls si aparece
+-- on_attach para .vue — ¡NO despegar vtsls! (v3 necesita ambos)
 local function on_attach_vue(client, bufnr)
   client.server_capabilities.documentFormattingProvider = false
   client.server_capabilities.documentRangeFormattingProvider = false
   lsp_keymaps(bufnr)
-
-  -- Guard: asegura que vtsls NO quede adjunto a buffers .vue
-  for _, c in ipairs(vim.lsp.get_clients({ bufnr = bufnr })) do
-    if c.name == "vtsls" then
-      pcall(vim.lsp.buf_detach_client, bufnr, c.id)
-    end
-  end
-
   vim.schedule(function()
-    vim.api.nvim_exec2("silent! doautocmd <nomodeline> User LspAttached", {})
+    pcall(vim.api.nvim_exec2, "silent! doautocmd <nomodeline> User LspAttached", {})
   end)
 end
 
@@ -102,7 +139,7 @@ vim.lsp.util.open_floating_preview = function(contents, syntax, opts, ...)
   return bufnr, winnr
 end
 
--- Handlers (si usas clean_markdown_code_blocks, asume que ya está definida en tu cfg)
+-- Handlers
 vim.lsp.handlers["textDocument/hover"] = function(_, result, ctx, config)
   config = config or {}
   config.border = config.border or "rounded"
@@ -127,7 +164,7 @@ vim.lsp.handlers["textDocument/signatureHelp"] = function(_, result, ctx, config
   return vim.lsp.util.open_floating_preview(lines, "markdown", config)
 end
 
--- Servidores "simples"
+-- ==== Servidores “simples” ====
 for _, server in ipairs({
   'cssls',
   'jsonls',
@@ -160,17 +197,16 @@ lspconfig.lua_ls.setup({
   },
 })
 
--- vtsls: **NO maneja .vue**
 lspconfig.vtsls.setup({
   on_attach = on_attach,
   capabilities = capabilities,
   root_dir = util.root_pattern('tsconfig.json', 'jsconfig.json', 'package.json', '.git'),
-  filetypes = { 'typescript', 'javascript', 'typescriptreact', 'javascriptreact', 'vue' },
+  filetypes = { 'typescript', 'javascript', 'typescriptreact', 'javascriptreact', 'vue' }, -- importante
   settings = {
     vtsls = {
       tsserver = {
         maxTsServerMemory = 4096,
-        globalPlugins = { vue_ts_plugin }, -- mantiene soporte para imports de .vue
+        globalPlugins = { vue_ts_plugin }, -- requerido por vue_ls v3
       },
       experimental = {
         completion = { enableServerSideFuzzyMatch = true, entriesLimit = 100 },
