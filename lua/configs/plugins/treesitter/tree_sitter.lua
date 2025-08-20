@@ -1,5 +1,6 @@
 return {
   ensure_installed = {
+    'vue',
     'lua',
     'luadoc',
     'bash',
