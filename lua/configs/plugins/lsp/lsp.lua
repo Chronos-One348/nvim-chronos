@@ -165,7 +165,7 @@ lspconfig.vtsls.setup({
   on_attach = on_attach,
   capabilities = capabilities,
   root_dir = util.root_pattern('tsconfig.json', 'jsconfig.json', 'package.json', '.git'),
-  filetypes = { 'typescript', 'javascript', 'typescriptreact', 'javascriptreact' },
+  filetypes = { 'typescript', 'javascript', 'typescriptreact', 'javascriptreact', 'vue' },
   settings = {
     vtsls = {
       tsserver = {
@@ -197,23 +197,6 @@ lspconfig.vtsls.setup({
     javascript = {
       inlayHints = { parameterNames = { enabled = "literals" } },
       suggest    = { completeFunctionCalls = true, autoImports = true },
-    },
-  },
-})
-
--- Volar (vue-language-server) ÚNICO dueño de .vue
--- Usa SOLO este (elimina cualquier intento paralelo con vim.lsp.config/enable)
-lspconfig.vue_ls.setup({
-  on_attach    = on_attach_vue,
-  capabilities = capabilities,
-  filetypes    = { 'vue' },
-  cmd          = { 'vue-language-server', '--stdio' },
-  root_dir     = util.root_pattern('package.json', '.git'),
-  -- Sin hybridMode: Volar maneja template + script dentro del SFC
-  init_options = {
-    -- Opcional: apunta al TS local del proyecto si existe
-    typescript = {
-      tsdk = vim.fn.getcwd() .. '/node_modules/typescript/lib'
     },
   },
 })
