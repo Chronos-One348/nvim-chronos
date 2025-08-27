@@ -5,32 +5,25 @@ local map = vim.keymap.set
 map("n", "<leader>w", ":w<cr>")
 map("n", "<leader>q", ":q<cr>")
 
--- Select all
-map("n", "<c-a>", "gg<S-v>G")
-
 -- Split window
 map("n", "<A-s>", ":split<Return>", opts)
 map("n", "<A-v>", ":vsplit<Return>", opts)
 
 -- Move window
-map("n", "wh", "<c-w>h")
-map("n", "wk", "<c-w>k")
-map("n", "wj", "<c-w>j")
-map("n", "wl", "<c-w>l")
-
--- Resize window
-map("n", "<A-h>", ":vertical resize -2<CR>", { silent = true })
-map("n", "<A-l>", ":vertical resize +2<CR>", { silent = true })
-map("n", "<A-k>", ":resize +2<CR>", { silent = true })
-map("n", "<A-j>", ":resize -2<CR>", { silent = true })
+map("n", "<c-h>", "<c-w>h")
+map("n", "<c-k>", "<c-w>k")
+map("n", "<c-j>", "<c-w>j")
+map("n", "<c-l>", "<c-w>l")
 
 -- Reindentar bloque y mantener seleccion
 map("v", ">", ">gv", { desc = "Indentar y mantener selección" })
 map("v", "<", "<gv", { desc = "Des-indentar y mantener selección" })
 
 -- Scroll medio página abajo/arriba con Ctrl+j / Ctrl+k
-vim.keymap.set("n", "<C-j>", "9j", { silent = true, desc = "Scroll down 10 lines" })
-vim.keymap.set("n", "<C-k>", "9k", { silent = true, desc = "Scroll up 10 lines" })
+vim.keymap.set("n", "<A-j>", "7j", { silent = true, desc = "Scroll down 10 lines" })
+vim.keymap.set("n", "<A-k>", "7k", { silent = true, desc = "Scroll up 10 lines" })
+vim.keymap.set("n", "<A-h>", "<c-e>", { silent = true, desc = "Scroll down" })
+vim.keymap.set("n", "<A-l>", "<c-y>", { silent = true, desc = "Scroll up" })
 vim.keymap.set('n', '<Esc>', '<Esc><cmd>nohlsearch<CR>', { silent = true })
 
 vim.keymap.set("n", "gl", function()

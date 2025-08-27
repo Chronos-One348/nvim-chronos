@@ -9,7 +9,7 @@ return {
     explorer = { enabled = true },
     indent = { enabled = false },
     input = { enabled = true },
-    image = { enabled = true },
+    image = { enabled = false },
     picker = { enabled = false },
     notifier = { enabled = true },
     quickfile = { enabled = true },
